@@ -302,7 +302,10 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                 st.caption(f"Penyimpanan permanen: GitHub aktif (repo {cfg[1]}, branch {cfg[2]}).")
                 if st.button("Tes penyimpanan GitHub", key="test_gh"):
                     err = add_audit(user, "tes koneksi", key)
-                    st.error(f"Gagal menulis ke GitHub: {err}") if err else st.success("Berhasil menulis ke GitHub.")
+                    if err:
+                        st.error(f"Gagal menulis ke GitHub: {err}")
+                    else:
+                        st.success("Berhasil menulis ke GitHub.")
             else:
                 st.warning("Penyimpanan permanen belum aktif: data hilang saat app di-reboot. "
                            "Isi `GITHUB_TOKEN` dan `GITHUB_REPO` di Secrets (lihat README).")
