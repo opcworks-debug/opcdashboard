@@ -55,11 +55,10 @@ DATASETS = {"opc": "OPC", "om": "OM"}   # contoh menambah: "xyz": "XYZ"
 ```
 Setiap file Excel harus berformat sama (sheet Input Kepatuhan/Akurasi Monthly/Weekly).
 
-## Mengosongkan data (misalnya sebelum pelatihan)
-Pilih dataset -> buka bagian unggah -> isi password -> centang "Saya yakin..." -> klik **Kosongkan data**.
-Hanya dataset yang dipilih yang dihapus. Dashboard kembali ke "Belum ada data" sampai ada unggahan baru.
-Dashboard bersifat publik, jadi pengosongan terlihat oleh semua orang. Untuk latihan, lebih aman menambah
-dataset khusus, misalnya `DATASETS = {"opc": "OPC", "om": "OM", "latihan": "Latihan"}` di `app.py`.
+## Mengosongkan data
+Tombol kosongkan data tidak ditampilkan di aplikasi. Untuk mengosongkan satu dataset secara manual:
+GitHub -> repo -> pilih branch `data` -> hapus file `data_opc.json` (atau `data_om.json`) -> Commit.
+Dashboard kembali ke "Belum ada data" dalam sekitar 30 detik. Fungsi `clear_data` masih ada di `app.py` bila ingin dipakai lagi.
 
 ## 1. Penyimpanan permanen ke GitHub
 Tanpa ini, data hilang saat app di-reboot. Langkah satu kali:
@@ -69,7 +68,7 @@ Tanpa ini, data hilang saat app di-reboot. Langkah satu kali:
 4. **Permissions** -> *Repository permissions* -> **Contents: Read and write**. Lainnya biarkan.
 5. **Generate token**, salin (hanya tampil sekali).
 6. Streamlit Cloud -> Settings -> Secrets, isi `GITHUB_TOKEN` dan `GITHUB_REPO` (lihat `.streamlit/secrets.toml.example`).
-7. Buka area admin di dashboard -> klik **Tes penyimpanan GitHub**. Harus muncul "Berhasil menulis ke GitHub".
+7. Unggah satu file Excel, lalu reboot app. Kalau data masih tampil, penyimpanan permanen sudah bekerja. Cek juga branch `data` di GitHub.
 Data akan tersimpan di branch `data` (dibuat otomatis), jadi tidak memicu redeploy.
 
 ## 7. Akun admin per orang dan riwayat aktivitas

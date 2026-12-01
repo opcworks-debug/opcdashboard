@@ -288,25 +288,7 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                                 st.warning(f"{TABS[k]} ({v['labels'][-1]}): sel kosong atau tidak terbaca untuk "
                                            + ", ".join(kosong) + ". Cek sel tersebut di Excel.")
 
-            st.divider()
-            st.caption(f"Mulai dari awal: menghapus semua data dan catatan dataset {label}. Dataset lain tidak terpengaruh.")
-            sure = st.checkbox(f"Saya yakin ingin mengosongkan data {label}", key=f"sure_{key}")
-            if sure and st.button(f"Kosongkan data {label}", key=f"clear_{key}"):
-                msg, warn = clear_data(key)
-                add_audit(user, "kosongkan", key)
-                (st.warning if warn else st.success)(msg)
-
-            st.divider()
-            cfg = gh_cfg()
-            if cfg:
-                st.caption(f"Penyimpanan permanen: GitHub aktif (repo {cfg[1]}, branch {cfg[2]}).")
-                if st.button("Tes penyimpanan GitHub", key="test_gh"):
-                    err = add_audit(user, "tes koneksi", key)
-                    if err:
-                        st.error(f"Gagal menulis ke GitHub: {err}")
-                    else:
-                        st.success("Berhasil menulis ke GitHub.")
-            else:
+            if not gh_cfg():
                 st.warning("Penyimpanan permanen belum aktif: data hilang saat app di-reboot. "
                            "Isi `GITHUB_TOKEN` dan `GITHUB_REPO` di Secrets (lihat README).")
 
