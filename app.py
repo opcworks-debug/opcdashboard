@@ -26,8 +26,7 @@ EMPTY = {"version": 1, "source": None, "updated": None, "sets": {}}
 
 st.set_page_config(page_title="Dashboard KPI OPC 2026", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(
-    "<style>.block-container{padding-top:1rem;padding-bottom:0;max-width:1280px}"
-    "header[data-testid='stHeader']{height:2.2rem}</style>",
+    "<style>.block-container{padding-top:4rem;padding-bottom:0;max-width:1280px}</style>",
     unsafe_allow_html=True,
 )
 
