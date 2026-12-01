@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard KPI OPC 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--card:#fbfcfb;--ink:#13231f;--mute:#5d6e68;--line:#d5ddd9;--c1:#0f766e;--c2:#d98e04;--c3:#c8553d;--c4:#4f5fb3;--gbg:#cfe9e2;--mbg:#f6e4b5;--lbg:#f3cfc5;--nbg:#e6ebe8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1815;--card:#16231f;--ink:#e6efeb;--mute:#93a69f;--line:#27382f;--c1:#2dd4bf;--c2:#f2b33d;--c3:#f08a72;--c4:#8f9df0;--gbg:#17463f;--mbg:#54420f;--lbg:#5c2e24;--nbg:#1d2b26;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1815;--card:#16231f;--ink:#e6efeb;--mute:#93a69f;--line:#27382f;--c1:#2dd4bf;--c2:#f2b33d;--c3:#f08a72;--c4:#8f9df0;--gbg:#17463f;--mbg:#54420f;--lbg:#5c2e24;--nbg:#1d2b26;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Public Sans",system-ui,sans-serif;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 48px}
+h1{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:clamp(1.6rem,4vw,2.4rem);line-height:1.1;margin:0 0 4px;letter-spacing:-.02em}
+.sub{margin:0 0 20px;color:var(--mute)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.tabs button{font:inherit;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--mute);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--c1);border-color:var(--c1);color:#fff}
+.tabs button:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.kpi small{color:var(--mute);font-size:.85rem}
+.kpi b{display:block;font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:1.8rem;letter-spacing:-.02em;margin:2px 0}
+.kpi span{font-size:.85rem;color:var(--mute)}
+.up{color:var(--c1)!important;font-weight:600}.down{color:var(--c3)!important;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.s7{grid-column:span 7}.s5{grid-column:span 5}.s12{grid-column:span 12}
+h2{font-size:1rem;margin:0 0 2px;font-weight:600}
+.card>p{margin:0 0 12px;color:var(--mute);font-size:.85rem}
+.box{position:relative;height:320px}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:2px;font-size:.8rem;width:100%}
+th{font-weight:500;color:var(--mute);padding:4px 6px;white-space:nowrap;text-align:center}
+th.r{text-align:left;position:sticky;left:0;background:var(--card);color:var(--ink);padding-right:12px}
+td{text-align:center;padding:5px 4px;min-width:38px;border-radius:4px}
+td.g{background:var(--gbg)}td.m{background:var(--mbg)}td.l{background:var(--lbg)}td.n{background:var(--nbg);color:var(--mute)}
+tr.corp td,tr.corp th{font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;color:var(--mute);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.note{font-size:.85rem;color:var(--mute);margin:0 0 14px}
+footer{margin-top:22px;color:var(--mute);font-size:.8rem}
+.hero{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-bottom:14px}
+.spark{position:relative;height:56px;margin-top:8px}
+.two{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));margin-bottom:14px}
+.two h2,.card h2.big{margin-bottom:8px}
+h3{font-size:.8rem;color:var(--mute);margin:14px 0 4px;font-weight:600}
+ul.b{margin:0;padding-left:18px;font-size:.9rem}ul.b li{margin:5px 0}
+.tag{display:inline-block;font-size:.78rem;font-weight:600;padding:3px 11px;border-radius:99px;vertical-align:middle;margin-left:8px}
+.tag.g{background:var(--gbg)}.tag.l{background:var(--lbg)}.tag.n{background:var(--nbg);color:var(--mute)}
+.warn{border-left:4px solid var(--c2);margin-bottom:14px}
+.tr{display:grid;grid-template-columns:130px 1fr;gap:2px 12px;margin-bottom:10px;font-size:.85rem;align-items:center}
+.tr p{grid-column:2;margin:0;font-size:.82rem;color:var(--mute)}
+.bar{height:20px;border-radius:5px;background:var(--nbg)}.bar i{display:block;height:100%;border-radius:5px;background:var(--c3)}.bar i.ok{background:var(--c1)}.bar i.md{background:var(--c2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips button{font:inherit;font-size:.85rem;padding:6px 12px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{border-color:var(--c1);box-shadow:inset 0 0 0 1px var(--c1);font-weight:600}
+.chips button:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+.chips i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+[hidden]{display:none!important}
+.up2{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;margin-bottom:16px}
+.up2 .t{flex:1 1 280px;min-width:0}.up2 .t b{display:block}.up2 .t span{font-size:.85rem;color:var(--mute)}
+.ubtns{display:flex;flex-wrap:wrap;gap:8px}
+.ubtns button{font:inherit;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+.ubtns button.pri{background:var(--c1);border-color:var(--c1);color:#fff}
+.ubtns button:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+#upst{flex:1 1 100%;margin:0;font-size:.85rem;color:var(--mute)}#upst.err{color:var(--c3);font-weight:600}#upst.ok{color:var(--c1)}
+.up2.drag{outline:2px dashed var(--c1);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+.ubtns .btn{display:inline-block;font-weight:500;padding:9px 16px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;user-select:none}
+.ubtns .btn.pri{background:var(--c1);border-color:var(--c1);color:#fff}
+.ubtns .btn:focus-visible{outline:2px solid var(--c2);outline-offset:2px}
+select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);max-width:100%}
+.ubtns button[aria-pressed="true"]{background:var(--c1);border-color:var(--c1);color:#fff}
+.qd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+@media (max-width:860px){.s7,.s5{grid-column:span 12}.box{height:270px}.two{grid-template-columns:1fr}}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.top .tabs{margin:0;gap:4px;flex:1 1 auto}
+.top .tabs button{font-size:.78rem;padding:6px 11px;border-radius:8px}
+.top .ubtns{flex:0 0 auto;margin-left:auto;gap:6px}
+.top .ubtns .btn,.top .ubtns button{font-size:.78rem;padding:6px 12px;border-radius:8px}
+.top.drag{outline:2px dashed var(--c1);outline-offset:3px}
+#upst{flex:none;margin:0 0 10px;font-size:.78rem;text-align:right}#upst:empty{display:none}
+h1{margin-top:6px}
+.ext{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:.88rem}
+.ext th,.ext td{padding:12px 14px;vertical-align:top;border-bottom:1px solid var(--line);text-align:left;white-space:normal;color:var(--ink)}
+.ext thead th{font-weight:600}.ext thead th.px{background:var(--gbg)}.ext thead th.nx{background:var(--lbg)}
+.ext tbody th{width:150px;font-weight:600}.ext tbody th small{display:block;font-weight:400;color:var(--mute);font-size:.75rem}
+.ext tbody tr:last-child>*{border-bottom:0}
+.ext td.px{border-left:3px solid var(--c1)}.ext td.nx{border-left:3px solid var(--c3)}
+.ext ul.b{padding-left:16px;font-size:.88rem}
+@media (max-width:700px){.ext thead{display:none}.ext,.ext tbody,.ext tr,.ext th,.ext td{display:block;width:auto!important}.ext tbody th{background:var(--nbg)}.ext td::before{content:attr(data-h);display:block;font-weight:600;font-size:.75rem;color:var(--mute);margin-bottom:2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top" id="drop" aria-label="Navigasi dashboard">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="ubtns"><label class="btn pri" id="upbtn" for="upfile" tabindex="0" role="button" title="Unggah file Excel terbaru (sheet Input Kepatuhan dan Akurasi). File diproses di browser dan tidak dikirim ke server.">Unggah data</label><button id="dlbtn" hidden>Unduh data.json</button><button id="rstbtn" hidden>Reset</button><input type="file" id="upfile" class="vh" accept=".xlsx,.xlsm,.xls"></div>
+  </nav>
+  <p id="upst" role="status"></p>
+  <h1>Dashboard KPI OPC 2026</h1>
+  <p class="sub">PT Ori Polytec Composites, HO Pusat. Kepatuhan pengiriman dan akurasi laporan per departemen.</p>
+  <div id="main"><p class="note" id="note"></p>
+  <section class="kpis" id="kpis"></section>
+  <section class="grid">
+    <div class="card s7"><h2 id="t1"></h2><p>Skor Corporate (%)</p><div class="box"><canvas id="c1" role="img"></canvas></div></div>
+    <div class="card s5"><h2>Rata-rata per departemen</h2><p>Seluruh periode yang ada datanya (%)</p><div class="box"><canvas id="c2" role="img"></canvas></div></div>
+    <div class="card s12"><h2>Peta skor per departemen</h2><p id="hp"></p><div class="scroll" id="heat"></div>
+      <div class="legend"><span><i style="background:var(--gbg)"></i>90% ke atas</span><span><i style="background:var(--mbg)"></i>70 sampai 89%</span><span><i style="background:var(--lbg)"></i>di bawah 70%</span><span><i style="background:var(--nbg)"></i>belum ada data</span></div></div>
+  </section></div>
+  <div id="exec" hidden></div><div id="dept" hidden></div><div id="map" hidden></div>
+  <footer>Sumber: Summary_Weekly_Monthly_OPC_MTD_2026_R3.xlsx (sheet 01 dan 02, Input Kepatuhan dan Akurasi, Monthly dan Weekly). Sejak 1 Oktober 2026 PPIC dipisah menjadi PPC dan PIC, dan departemen Proses Engineering ditambahkan. Versi halaman: 1 Desember 2026 (navigasi di atas, ringkasan positif dan negatif).</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const P=s=>s.split(' ').map(x=>x=='-'?null:+x);
+const r=(v,n)=>Array(n).fill(v).join(' ');
+const mk=(labels,rows,corp,o)=>({labels:labels.split(' '),depts:rows.map(x=>x[0]),rows:rows.map(x=>P(x[1])),corp:P(corp),...o});
+const WK='Jul-W4 Jul-W5 Ags-W1 Ags-W2 Ags-W3 Ags-W4 Sep-W1 Sep-W2 Sep-W3 Sep-W4 Sep-W5 Okt-W1 Okt-W2 Okt-W3 Okt-W4 Nov-W1 Nov-W2 Nov-W3 Nov-W4';
+const ON='0 100 100 100 100 100 100';
+
+const DS={
+km:mk('Apr Mei Jun Jul Ags Sep Okt',[
+ ['Finance','0 0 0 0 0 0 0'],['Sales & Marketing','100 0 100 100 100 100 100'],['Produksi',ON],['PPC',ON],['PIC',ON],['QHSE',ON],
+ ['Engineering','0 0 100 100 100 100 100'],['Maintenance',ON],['HRGA',ON],['Purchasing',ON],['Accounting','0 0 0 100 100 100 100'],
+ ['IT',r(100,7)],['Audit',r(100,7)],['R&D','0 0 0 0 0 100 0']],
+ '21.4 64.3 78.6 85.7 85.7 92.9 78.6',{tab:'Kepatuhan Monthly',bin:1,ymin:0,ytd:null,
+ title:'Tren kepatuhan bulanan',hp:'Status pengiriman laporan per bulan. ✓ tepat waktu, ✕ terlambat.',
+ note:'Data April sampai Oktober 2026. Januari sampai Maret dan November sampai Desember belum ada pengukuran. Pada Oktober, status Accounting tertulis "ONTIME" (tanpa spasi), sehingga tidak terhitung pada skor Corporate 78,6%. Jika dihitung tepat waktu, skornya 85,7%.'}),
+am:mk('Jan Feb Mar Apr Mei Jun Jul Ags Sep Okt',[
+ ['Finance','79 86 86 80 80 93 63 75 100 100'],['Sales & Marketing','43 43 43 29 57 100 71 86 100 100'],['Produksi','83 83 67 100 100 88 100 100 43 100'],
+ ['PPC','63 38 38 63 90 90 90 100 100 100'],['PIC','63 38 38 63 90 90 90 100 100 100'],['QHSE','83 83 33 17 100 100 100 100 100 100'],
+ ['Engineering','25 25 38 75 88 88 63 100 100 100'],['Maintenance','50 50 25 33 67 33 100 100 100 67'],['HRGA','100 100 100 25 75 100 100 100 100 100'],
+ ['Purchasing','33 33 33 67 67 100 67 100 100 100'],['Accounting','79 86 86 80 80 93 80 100 100 100'],['IT','80 80 80 80 100 100 100 100 100 100'],
+ ['Audit',r('-',7)+' 100 100 100']],
+ '65 62 55.4 59.3 82.8 89.6 85.3 97 95.6 97.6',{tab:'Akurasi Monthly',ymin:0,ytd:80.5,
+ aud:r('-',8)+' 75 100',audName:'Akurasi by Audit (Finance)',
+ title:'Tren akurasi bulanan',hp:'Akurasi by Data per bulan (%).',
+ note:'Data Januari sampai Oktober 2026 (Akurasi by Data). Akurasi by Audit mulai diukur pada September: Finance 75% (Sep) dan 100% (Okt), Accounting 100% (Sep).'}),
+kw:mk(WK,[
+ ['Finance',r(100,15)+' 0 0 0 -'],['Sales & Marketing',r(100,19)],['Produksi','100 100 100 100 100 0 100 100 100 100 0 '+r(100,8)],
+ ['PPC',r(100,19)],['PIC',r(100,19)],['QHSE',r(100,19)],['Engineering',r(100,19)],['Maintenance',r(100,19)],['HRGA',r(100,19)],
+ ['Purchasing',r(100,19)],['Audit',r(100,19)],['R&D','100 100 100 100 100 100 0 100 100 0 0 100 100 100 - - - - -'],
+ ['IT',r(100,19)],['Proses Engineering',r('-',16)+' 100 100 100']],
+ '100 100 100 100 100 92.3 92.3 100 100 92.3 84.6 100 100 100 100 91.7 92.3 92.3 100',{tab:'Kepatuhan Weekly',bin:1,ymin:70,ytd:96.5,
+ title:'Tren kepatuhan mingguan',hp:'Status pengiriman laporan per minggu. ✓ tepat waktu, ✕ terlambat, – belum ada data.',
+ note:'Data minggu ke-4 Juli sampai minggu ke-4 November 2026. Sel kosong (–) berarti belum ada data pada minggu tersebut.'}),
+aw:mk(WK,[
+ ['Finance','0 75 50 50 75 75 75 75 100 100 100 100 100 100 100 100 100 100 -'],['Sales & Marketing',r(100,19)],['Produksi',r(100,19)],
+ ['PPC','100 100 100 100 90 '+r(100,14)],['PIC','100 100 100 100 90 '+r(100,14)],['QHSE','67 '+r(100,18)],
+ ['Engineering',r(100,11)+' '+r('-',6)+' 100 100'],['Maintenance','0 100 100 100 75 75 '+r(100,13)],['HRGA',r(100,19)],
+ ['Audit',r('-',8)+' '+r(100,11)],['Purchasing','0 '+r(100,18)],['Proses Engineering',r('-',16)+' 100 100 100']],
+ '66.7 97.5 95 95 93 95 97.5 97.5 '+r(100,11),{tab:'Akurasi Weekly',ymin:60,ytd:97.2,
+ aud:r('-',8)+' 75 50 75 75 100 100 100 100 100 100 -',audName:'Akurasi by Audit (Finance)',
+ title:'Tren akurasi mingguan',hp:'Akurasi by Data per minggu (%).',
+ note:'Data minggu ke-4 Juli sampai minggu ke-4 November 2026 (Akurasi by Data). Garis kedua adalah Akurasi by Audit untuk Finance, yang diukur sejak minggu ke-3 September.'})
+};
+DS.aw.aud=P(DS.aw.aud);DS.am.aud=P(DS.am.aud);
+
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f1=v=>(Math.round(v*10)/10).toString().replace('.',',')+'%';
+const cls=v=>v==null?'n':v>=90?'g':v>=70?'m':'l';
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let cur='km',charts=[];
+
+function renderMain(){
+  charts.forEach(c=>c.destroy());charts=[];
+  const d=DS[cur],n=d.labels.length,L=n-1;
+  const c1=css('--c1'),c2=css('--c2'),c3=css('--c3'),c4=css('--c4'),mute=css('--mute'),line=css('--line');
+  Chart.defaults.color=mute;Chart.defaults.font.family='"Public Sans",system-ui,sans-serif';
+  document.getElementById('note').textContent=d.note;
+  document.getElementById('t1').textContent=d.title;
+  document.getElementById('hp').textContent=d.hp;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));
+
+  // KPI
+  const avgs=d.rows.map(x=>{const v=x.filter(y=>y!=null);return v.length?sum(v)/v.length:null});
+  const ytd=d.ytd!=null?d.ytd:sum(d.corp)/n;
+  const delta=d.corp[L]-d.corp[L-1];
+  const below=d.depts.filter((_,i)=>d.rows[i][L]!=null&&d.rows[i][L]<100);
+  const miss=d.depts.filter((_,i)=>d.rows[i][L]==null&&d.rows[i].some(y=>y!=null));
+  const kp=[
+   ['Corporate terbaru ('+d.labels[L]+')',f1(d.corp[L]),(delta>=0?'▲ ':'▼ ')+f1(Math.abs(delta)).replace('%',' poin')+' dari periode sebelumnya',delta>=0?'up':'down'],
+   ['Rata-rata keseluruhan',f1(ytd),n+' periode tercatat',''],
+   ['Departemen di bawah 100%',below.length+' dari '+(d.depts.length-miss.length),below.length?below.slice(0,4).join(', ')+(below.length>4?' dan lainnya':''):'Semua departemen yang melapor sudah 100%',below.length?'down':'up'],
+   ['Belum melapor ('+d.labels[L]+')',miss.length?String(miss.length):'Lengkap',miss.length?miss.join(', '):'Tidak ada departemen yang kosong',miss.length?'down':'up']
+  ];
+  document.getElementById('kpis').innerHTML=kp.map(k=>`<div class="card kpi"><small>${k[0]}</small><b>${k[1]}</b><span class="${k[3]}">${k[2]}</span></div>`).join('');
+
+  // Trend
+  const ds=[{label:'Corporate',data:d.corp,borderColor:c1,backgroundColor:c1+'22',fill:true,tension:.25,pointRadius:3,borderWidth:2.5,spanGaps:false}];
+  if(d.aud)ds.push({label:d.audName,data:d.aud,borderColor:c4,borderDash:[6,5],pointRadius:3,borderWidth:2,spanGaps:false});
+  charts.push(new Chart(document.getElementById('c1'),{type:'line',data:{labels:d.labels,datasets:ds},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    scales:{y:{min:d.ymin,max:100,grid:{color:line},ticks:{callback:v=>v+'%'}},x:{grid:{display:false},ticks:{maxRotation:60,autoSkip:true}}},
+    plugins:{legend:{display:!!d.aud,position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+f1(c.parsed.y)}}}}}));
+
+  // Dept bar (terendah di atas)
+  const ord=d.depts.map((x,i)=>[x,avgs[i]]).filter(x=>x[1]!=null).sort((a,b)=>a[1]-b[1]);
+  charts.push(new Chart(document.getElementById('c2'),{type:'bar',
+   data:{labels:ord.map(x=>x[0]),datasets:[{data:ord.map(x=>Math.round(x[1]*10)/10),borderRadius:4,
+     backgroundColor:ord.map(x=>x[1]>=90?c1:x[1]>=70?c2:c3)}]},
+   options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',
+    scales:{x:{min:0,max:100,grid:{color:line},ticks:{callback:v=>v+'%'}},y:{grid:{display:false}}},
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>f1(c.parsed.x)}}}}}));
+
+  // Heatmap
+  const cell=v=>{const t=v==null?'–':d.bin?(v?'✓':'✕'):Math.round(v);return `<td class="${cls(v)}">${t}</td>`};
+  let h='<table><thead><tr><th class="r">Departemen</th>'+d.labels.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>';
+  h+='<tr class="corp"><th class="r">Corporate</th>'+d.corp.map(v=>`<td class="${cls(v)}">${Math.round(v*10)/10}</td>`).join('')+'</tr>';
+  d.depts.forEach((x,i)=>{h+=`<tr><th class="r">${x}</th>`+d.rows[i].map(cell).join('')+'</tr>'});
+  document.getElementById('heat').innerHTML=h+'</tbody></table>';
+  ['c1','c2'].forEach((id,i)=>document.getElementById(id).setAttribute('aria-label',i?'Grafik batang rata-rata per departemen':d.title));
+}
+
+/* ===== Ringkasan Eksekutif ===== */
+const CAUSE={
+ km:{pos:[],neg:['Laporan Monthly KPI Proses Engineering belum ada.','Finance diminta mengevaluasi cara mengantisipasi keterlambatan yang berulang.']},
+ am:{pos:[],neg:['Produksi turun ke 43% pada September karena kenaikan tonase akibat duplikasi input.','Maintenance tidak 100% pada Oktober karena ada perhitungan yang kurang tepat.']},
+ kw:{pos:['Proses Engineering mulai melapor weekly pada Nov-W2, menggantikan indikator Engineering.'],neg:[]},
+ aw:{pos:[],neg:['Akurasi by Audit Finance sempat 50% (Sep-W4). Temuan: Cashflow Bank tidak akurat, Target vs Actual Cost Budget, selisih piutang USD, unbilled IDR ORIGA yang salah, dan hutang afiliasi yang belum diakui.']}
+};
+const jn=a=>a.length>6?a.slice(0,6).join(', ')+' dan '+(a.length-6)+' lainnya':a.join(', ');
+function exAuto(k){
+  const d=DS[k],n=d.labels.length,L=n-1,u=UN[k],lb=d.labels,c=d.corp,ok=d.bin?'tepat waktu':'100%',pos=[],neg=[];
+  const mx=Math.max(...c),mxi=c.indexOf(mx),mnv=Math.min(...c),mni=c.indexOf(mnv);
+  pos.push('Skor Corporate terbaru '+f1(c[L])+' ('+lb[L]+')'+(c[L]>c[0]+0.05?', naik dari '+f1(c[0])+' ('+lb[0]+')':'')+(mx>c[L]+0.05?'; tertinggi '+f1(mx)+' ('+lb[mxi]+')':'')+'.');
+  let s=0;for(let i=L;i>=0&&c[i]>=99.95;i--)s++;
+  if(s>=2)pos.push(s+' '+u+' terakhir berturut-turut 100%.');
+  const full=c.filter(v=>v>=99.95).length;
+  if(full>s)pos.push(full+' dari '+n+' '+u+' skor Corporate 100%.');
+  const perfect=d.depts.filter((_,i)=>{const v=d.rows[i].filter(x=>x!=null);return v.length>=3&&v.every(x=>x>=100)});
+  if(perfect.length)pos.push('Selalu '+ok+': '+jn(perfect)+'.');
+  const rep=d.depts.filter((_,i)=>d.rows[i][L]!=null).length,lastOk=d.depts.filter((_,i)=>d.rows[i][L]!=null&&d.rows[i][L]>=100).length;
+  pos.push(lastOk+' dari '+rep+' departemen yang melapor '+ok+' pada '+lb[L]+'.');
+  neg.push(c.filter(v=>v<99.95).length+' dari '+n+' '+u+' skor Corporate di bawah 100%; terendah '+f1(mnv)+' ('+lb[mni]+').');
+  const bad=d.depts.filter((_,i)=>d.rows[i][L]!=null&&d.rows[i][L]<100);
+  if(bad.length)neg.push((d.bin?'Terlambat':'Belum 100%')+' pada '+lb[L]+': '+jn(bad)+'.');
+  if(d.bin){
+    const cnt=d.depts.map((x,i)=>[x,d.rows[i].filter(v=>v===0).length,d.rows[i].filter(v=>v!=null).length]).filter(x=>x[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    if(cnt.length)neg.push('Paling sering terlambat: '+cnt.map(x=>x[0]+' ('+x[1]+' dari '+x[2]+' '+u+')').join(', ')+'.');
+    const mm=lb.map((l,t)=>{const v=d.rows.map(r=>r[t]).filter(x=>x!=null);return[l,c[t],v.length?sum(v)/v.length:null]}).filter(x=>x[2]!=null&&Math.abs(x[1]-x[2])>1).slice(0,2);
+    mm.forEach(x=>neg.push('Periode '+x[0]+': skor Corporate di file '+f1(x[1])+', hitungan dari status departemen '+f1(x[2])+'. Cek penulisan status di sheet (misalnya "ONTIME" tanpa spasi).'))
+  }else{
+    const av=d.depts.map((x,i)=>{const v=d.rows[i].filter(y=>y!=null);return[x,sum(v)/v.length]}).sort((a,b)=>a[1]-b[1]).slice(0,3);
+    neg.push('Rata-rata akurasi terendah: '+av.map(x=>x[0]+' ('+f1(x[1])+')').join(', ')+'.')
+  }
+  const miss=d.depts.filter((_,i)=>d.rows[i][L]==null&&d.rows[i].some(x=>x!=null));
+  if(miss.length)neg.push('Belum ada data '+lb[L]+': '+jn(miss)+'.');
+  return{pos,neg}}
+function renderExec(){
+  const li=a=>'<ul class="b">'+a.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
+  const rows=['km','am','kw','aw'].map(k=>{const a=exAuto(k),x=custom?{pos:[],neg:[]}:CAUSE[k],d=DS[k];
+    return '<tr><th scope="row">'+d.tab+'<small>'+d.labels[0]+' sampai '+d.labels[d.labels.length-1]+'</small></th><td class="px" data-h="Positif">'+li(a.pos.concat(x.pos))+'</td><td class="nx" data-h="Negatif">'+li(a.neg.concat(x.neg))+'</td></tr>'}).join('');
+  document.getElementById('exec').innerHTML='<table class="ext"><thead><tr><th>Indikator</th><th class="px">Positif</th><th class="nx">Negatif</th></tr></thead><tbody>'+rows+'</tbody></table><p class="note" style="margin-top:12px">'+(custom?'Dihitung dari file '+esc(srcName)+'. Penjelasan penyebab dari Executive Summary hanya tersedia untuk data awal.':'Dihitung dari sheet input. Penjelasan penyebab mengikuti Executive Summary (diperbarui 23 November 2026).')+'</p>';
+}
+
+/* ===== Detail Departemen ===== */
+let dsel='Finance';
+const NOTES={
+ 'Finance':['Narasi menyebut Finance sebagai departemen yang terlambat pada Laporan Monthly KPI Oktober dan perlu evaluasi agar tidak berulang.','Akurasi by Audit: 75% (Sep-W3), 50% (Sep-W4), 75% (Sep-W5), 75% (Okt-W1), lalu 100% sejak Okt-W2. Item Cashflow Bank berulang kali tidak akurat.','Temuan lain: Target vs Actual Cost Budget, selisih piutang USD, unbilled IDR ORIGA yang salah, dan hutang afiliasi yang belum diakui.'],
+ 'Produksi':['September 2026: akurasi turun dari 100% ke 43% karena kenaikan tonase akibat duplikasi input.','Fokus: memastikan kualitas input agar tidak salah hitung.'],
+ 'Maintenance':['Oktober 2026: akurasi tidak 100% karena ada perhitungan yang kurang tepat.'],
+ 'QHSE':['Akurasi 100% secara konsisten selama 6 bulan (Mei sampai Oktober).'],
+ 'IT':['Akurasi 100% secara konsisten selama 6 bulan (Mei sampai Oktober).'],
+ 'HRGA':['Akurasi 100% dalam 5 bulan terakhir (Juni sampai Oktober).'],
+ 'PPC':['Terbentuk dari pemisahan PPIC pada 1 Oktober 2026.'],
+ 'PIC':['Terbentuk dari pemisahan PPIC pada 1 Oktober 2026.'],
+ 'Engineering':['Sejak Okt-W1 indikator laporan Engineering sudah memiliki Proses Engineering. Akurasi weekly Engineering kosong pada Okt-W1 sampai Nov-W2.'],
+ 'Proses Engineering':['Departemen baru sejak 1 Oktober 2026.','Laporan weekly mulai ada pada Nov-W2 dan menggantikan indikator Engineering (status Ontime).','Laporan Monthly KPI belum ada.'],
+ 'R&D':['Narasi (Okt-W4): laporan Monthly KPI R&D tersedia sejak Agustus dan tepat waktu pada September. Sheet input mencatat LATE lagi pada Oktober.'],
+ 'Audit':['Akurasi by Data 100% sejak Agustus (bulanan) dan sejak Sep-W3 (mingguan).']
+};
+const UN={km:'bulan',kw:'minggu',am:'bulan',aw:'minggu'};
+const sv=(k,nm)=>{const d=DS[k],i=d.depts.indexOf(nm);return i<0?null:d.rows[i]};
+const lastIdx=a=>{for(let i=a.length-1;i>=0;i--)if(a[i]!=null)return i;return -1};
+function stat(a,lb){const p=a.map((v,i)=>[v,i]).filter(x=>x[0]!=null);if(!p.length)return null;
+  const mn=p.reduce((m,x)=>x[0]<m[0]?x:m,p[0]),l=p[p.length-1];let s=0;for(let j=p.length-1;j>=0&&p[j][0]>=100;j--)s++;
+  return{n:p.length,avg:sum(p.map(x=>x[0]))/p.length,min:mn[0],minL:lb[mn[1]],last:l[0],lastL:lb[l[1]],streak:s,ok:p.filter(x=>x[0]>=100).length}}
+function rankOf(k,nm){const d=DS[k],av=d.rows.map(x=>{const v=x.filter(y=>y!=null);return v.length?sum(v)/v.length:null});
+  const me=av[d.depts.indexOf(nm)],all=av.filter(x=>x!=null);return '#'+(1+all.filter(x=>x>me+1e-9).length)+' dari '+all.length}
+function status(nm){let any=0,bad=0;['km','am','kw','aw'].forEach(k=>{const a=sv(k,nm);if(!a)return;const i=lastIdx(a);if(i<0)return;any=1;if(a[i]<100)bad=1});return !any?'n':bad?'l':'g'}
+const lst=(lb,a,t)=>{const x=lb.filter((_,i)=>a[i]!=null&&t(a[i]));return x.length>6?x.slice(0,6).join(', ')+' dan '+(x.length-6)+' lainnya':x.join(', ')};
+function tile(k,title,nm){const a=sv(k,nm),d=DS[k],s=a&&stat(a,d.labels);
+  if(!s)return `<div class="card kpi"><small>${title}</small><b>-</b><span>Tidak ada data untuk departemen ini</span></div>`;
+  const l1=d.bin?`${s.ok} dari ${s.n} ${UN[k]} tepat waktu`:`Terakhir (${s.lastL}): ${f1(s.last)}`;
+  const l2=d.bin?`Terakhir (${s.lastL}): ${s.last?'tepat waktu':'terlambat'}`:`Terendah ${f1(s.min)} (${s.minL})`;
+  const st=s.streak>1?`<br><span class="up">${s.streak} ${UN[k]} beruntun ${d.bin?'tepat waktu':'100%'}</span>`:'';
+  return `<div class="card kpi"><small>${title}</small><b>${f1(s.avg)}</b><span>${l1}<br>${l2}${st}<br>Peringkat ${rankOf(k,nm)}</span></div>`}
+function strip(k,nm){const a=sv(k,nm),d=DS[k];if(!a)return '<p class="note">Tidak diukur untuk departemen ini.</p>';
+  return '<div class="scroll"><table><thead><tr>'+d.labels.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody><tr>'+a.map(v=>`<td class="${cls(v)}">${v==null?'–':v?'✓':'✕'}</td>`).join('')+'</tr></tbody></table></div>'}
+function deptLine(id,k,nm){const a=sv(k,nm),d=DS[k],cv=document.getElementById(id);
+  if(!a||!a.some(x=>x!=null)){cv.parentElement.innerHTML='<p class="note">Indikator ini tidak diukur untuk departemen ini.</p>';return}
+  const col=css('--c1'),line=css('--line');
+  charts.push(new Chart(cv,{type:'line',data:{labels:d.labels,datasets:[{label:nm,data:a,borderColor:col,backgroundColor:col,tension:.25,pointRadius:4,borderWidth:2.5,spanGaps:false},{label:'Corporate',data:d.corp,borderColor:css('--c4'),borderDash:[6,5],pointRadius:0,borderWidth:2}]},
+   options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{min:0,max:100,grid:{color:line},ticks:{callback:v=>v+'%'}},x:{grid:{display:false},ticks:{maxRotation:60}}},plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+f1(c.parsed.y)}}}}}));
+}
+function renderDept(){
+  const all=[...new Set(Object.values(DS).flatMap(d=>d.depts))];if(!all.includes(dsel))dsel=all[0];const nm=dsel,sc={g:'var(--c1)',l:'var(--c3)',n:'var(--mute)'};
+  const stt=status(nm),lab={g:'Terjaga',l:'Perlu perhatian',n:'Belum ada data'}[stt];
+  let h='<div class="chips" role="group" aria-label="Pilih departemen">'+all.map(x=>`<button data-d="${x}" aria-pressed="${x===nm}"><i style="background:${sc[status(x)]}"></i>${x}</button>`).join('')+'</div>';
+  h+=`<div class="card" style="margin-bottom:14px"><h2 class="big" style="font-size:1.4rem;margin:0">${nm}<span class="tag ${stt}">${lab}</span></h2><p style="margin:6px 0 0">Status berdasarkan nilai terakhir di empat indikator: hijau bila semua 100% atau tepat waktu.</p></div>`;
+  h+='<section class="hero">'+tile('km','Kepatuhan Monthly',nm)+tile('kw','Kepatuhan Weekly',nm)+tile('am','Akurasi Monthly',nm)+tile('aw','Akurasi Weekly',nm)+'</section>';
+  h+='<section class="two"><div class="card"><h2>Akurasi bulanan</h2><p>Departemen dibanding Corporate (%)</p><div class="box"><canvas id="d1" role="img" aria-label="Akurasi bulanan departemen"></canvas></div></div><div class="card"><h2>Akurasi mingguan</h2><p>Departemen dibanding Corporate (%)</p><div class="box"><canvas id="d2" role="img" aria-label="Akurasi mingguan departemen"></canvas></div></div></section>';
+  h+=`<div class="card" style="margin-bottom:14px"><h2>Kepatuhan bulanan</h2><p>✓ tepat waktu, ✕ terlambat</p>${strip('km',nm)}<h3>Kepatuhan mingguan</h3>${strip('kw',nm)}</div>`;
+  const ins=[];
+  ['km','kw','am','aw'].forEach(k=>{const a=sv(k,nm),d=DS[k],s=a&&stat(a,d.labels);if(!s)return;
+    if(d.bin){const x=lst(d.labels,a,v=>v<100);ins.push(`${d.tab}: ${s.ok} dari ${s.n} ${UN[k]} tepat waktu.`+(x?` Terlambat pada ${x}.`:' Tidak pernah terlambat.'))}
+    else{const x=lst(d.labels,a,v=>v<100);ins.push(`${d.tab}: rata-rata ${f1(s.avg)}, terendah ${f1(s.min)} (${s.minL}).`+(x?` Di bawah 100% pada ${x}.`:' Selalu 100%.'))}});
+  h+='<section class="two"><div class="card"><h2 class="big">Sorotan dari data</h2><ul class="b">'+(ins.length?ins.map(x=>'<li>'+x+'</li>').join(''):'<li>Belum ada data.</li>')+'</ul></div>';
+  h+='<div class="card"><h2 class="big">Catatan dari Executive Summary</h2>'+(NOTES[nm]?'<ul class="b">'+NOTES[nm].map(x=>'<li>'+x+'</li>').join('')+'</ul>':'<p>Tidak ada catatan khusus untuk departemen ini.</p>')+'</div></section>';
+  const el=document.getElementById('dept');el.innerHTML=h;
+  el.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{dsel=b.dataset.d;render()});
+  deptLine('d1','am',nm);deptLine('d2','aw',nm);
+}
+
+/* ===== Peta Kepatuhan vs Akurasi ===== */
+let mScope='m',mPer='all';
+function renderMap(){
+  const c1=css('--c1'),c2=css('--c2'),c3=css('--c3'),mute=css('--mute'),line=css('--line'),ink=css('--ink'),card=css('--card');
+  const K=DS[mScope==='m'?'km':'kw'],A=DS[mScope==='m'?'am':'aw'],el=document.getElementById('map');
+  const labs=K.labels.filter(l=>A.labels.includes(l));
+  if(!labs.length){el.innerHTML='<p class="note">Tidak ada periode yang sama antara data kepatuhan dan akurasi.</p>';return}
+  if(mPer!=='all'&&!labs.includes(mPer))mPer='all';
+  const idx=mPer==='all'?labs:[mPer],pts=[],skip=[];
+  [...new Set([...K.depts,...A.depts])].forEach(nm=>{
+    const i=K.depts.indexOf(nm),j=A.depts.indexOf(nm);
+    const g=(D,r)=>{const v=idx.map(l=>r[D.labels.indexOf(l)]).filter(x=>x!=null);return v.length?sum(v)/v.length:null};
+    const x=i<0?null:g(K,K.rows[i]),y=j<0?null:g(A,A.rows[j]);
+    if(x!=null&&y!=null)pts.push({nm,x:Math.round(x*10)/10,y:Math.round(y*10)/10});else skip.push(nm)});
+  const G={};pts.forEach(p=>{const k=p.x+'|'+p.y;(G[k]=G[k]||{x:p.x,y:p.y,n:[]}).n.push(p.nm)});
+  const gs=Object.values(G),q=p=>p.x>=90?(p.y>=90?'g':'m1'):(p.y>=90?'m2':'l');
+  const Q={g:['Konsisten baik','Tepat waktu dan akurat (keduanya 90% ke atas)',c1],m1:['Tepat waktu, akurasi perlu dibenahi','Kepatuhan 90% ke atas, akurasi di bawah 90%',c2],m2:['Akurat, tapi sering terlambat','Akurasi 90% ke atas, kepatuhan di bawah 90%',c2],l:['Perlu perhatian','Kepatuhan dan akurasi sama-sama di bawah 90%',c3]};
+  const by={g:[],m1:[],m2:[],l:[]};pts.forEach(p=>by[q(p)].push(p));
+  const per=['all',...labs.slice().reverse()],plabel=mPer==='all'?'rata-rata '+labs[0]+' sampai '+labs[labs.length-1]:mPer;
+  let h='<p class="note">Setiap titik adalah satu departemen. Sumbu X adalah kepatuhan (persentase tepat waktu), sumbu Y adalah akurasi. Garis putus-putus berada di 90%. Hanya periode yang ada di kedua indikator yang dihitung.</p>';
+  h+=`<div class="card up2"><div class="ubtns" role="group" aria-label="Cakupan data"><button data-s="m" aria-pressed="${mScope==='m'}">Monthly</button><button data-s="w" aria-pressed="${mScope==='w'}">Weekly</button></div><label style="font-size:.85rem;color:var(--mute)">Periode <select id="mper">${per.map(p=>`<option value="${p}"${p===mPer?' selected':''}>${p==='all'?'Rata-rata seluruh periode ('+labs[0]+' sampai '+labs[labs.length-1]+')':p}</option>`).join('')}</select></label></div>`;
+  h+=`<div class="card" style="margin-bottom:14px"><h2>Peta kepatuhan vs akurasi (${plabel})</h2><p>${by.g.length} dari ${pts.length} departemen berada di kuadran Konsisten baik. Arahkan kursor atau ketuk titik untuk melihat nama dan nilainya.</p><div class="box" style="height:clamp(380px,62vw,520px)"><canvas id="mp" role="img" aria-label="Peta sebaran departemen berdasarkan kepatuhan dan akurasi"></canvas></div></div>`;
+  h+='<section class="two">'+Object.keys(Q).map(k=>`<div class="card"><h2 class="big"><i class="qd" style="background:${Q[k][2]}"></i>${Q[k][0]} (${by[k].length})</h2><p>${Q[k][1]}</p>${by[k].length?'<ul class="b">'+by[k].slice().sort((a,b)=>b.y-a.y).map(p=>`<li>${p.nm}: kepatuhan ${f1(p.x)}, akurasi ${f1(p.y)}</li>`).join('')+'</ul>':'<p>Tidak ada departemen.</p>'}</div>`).join('')+'</section>';
+  if(skip.length)h+='<p class="note">Tidak ditampilkan karena belum ada data di salah satu indikator pada periode ini: '+skip.join(', ')+'.</p>';
+  el.innerHTML=h;
+  el.querySelectorAll('.ubtns button').forEach(b=>b.onclick=()=>{mScope=b.dataset.s;mPer='all';render()});
+  document.getElementById('mper').onchange=e=>{mPer=e.target.value;render()};
+  const FONT='600 11px "Public Sans",system-ui,sans-serif';
+  const quad={id:'quad',beforeDatasetsDraw(ch){const ctx=ch.ctx,a=ch.chartArea,X=ch.scales.x.getPixelForValue(90),Y=ch.scales.y.getPixelForValue(90);
+    const R=(x0,y0,x1,y1,c)=>{ctx.fillStyle=c+'1c';ctx.fillRect(x0,y0,x1-x0,y1-y0)};
+    R(X,a.top,a.right,Y,c1);R(a.left,a.top,X,Y,c2);R(X,Y,a.right,a.bottom,c2);R(a.left,Y,X,a.bottom,c3);
+    ctx.save();ctx.strokeStyle=mute;ctx.setLineDash([5,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X,a.top);ctx.lineTo(X,a.bottom);ctx.moveTo(a.left,Y);ctx.lineTo(a.right,Y);ctx.stroke();ctx.restore()}};
+  const lab={id:'lab',afterDatasetsDraw(ch){const ctx=ch.ctx,a=ch.chartArea,W=ch.width,Hh=ch.height,sx=ch.scales.x,sy=ch.scales.y;
+    ctx.save();ctx.font=FONT;ctx.textBaseline='middle';const placed=[];
+    const hit=r=>placed.some(p=>r.l<p.r&&r.r>p.l&&r.t<p.b&&r.b>p.t);
+    [['Konsisten baik','r',a.right-6,a.top+14],['Akurat, tapi sering terlambat','l',a.left+6,a.top+14],['Tepat waktu, akurasi perlu dibenahi','r',a.right-6,a.bottom-10],['Perlu perhatian','l',a.left+6,a.bottom-10]].forEach(c=>{
+      const w=ctx.measureText(c[0]).width,l=c[1]==='r'?c[2]-w:c[2];ctx.fillStyle=mute;ctx.globalAlpha=.8;ctx.textAlign='left';ctx.fillText(c[0],l,c[3]);ctx.globalAlpha=1;placed.push({l:l-2,r:l+w+2,t:c[3]-8,b:c[3]+8})});
+    ctx.fillStyle=ink;
+    gs.slice().sort((p,r)=>r.y-p.y).forEach(g=>{
+      const t=g.n.length>2?g.n.length+' departemen':g.n.join(', '),w=ctx.measureText(t).width,px=sx.getPixelForValue(g.x),py=sy.getPixelForValue(g.y);
+      const cand=[];[0,13,-13,26,-26,39,-39].forEach(dy=>{cand.push([px+10,py+dy]);cand.push([px-10-w,py+dy])});
+      let pick=cand.find(c=>{const r={l:c[0],r:c[0]+w,t:c[1]-7,b:c[1]+7};return r.l>=2&&r.r<=W-2&&r.t>=2&&r.b<=Hh-2&&!hit(r)})||cand[0];
+      ctx.textAlign='left';ctx.fillText(t,pick[0],pick[1]);placed.push({l:pick[0],r:pick[0]+w,t:pick[1]-7,b:pick[1]+7})});
+    ctx.restore()}};
+  charts.push(new Chart(document.getElementById('mp'),{type:'scatter',plugins:[quad,lab],
+    data:{datasets:[{data:gs.map(g=>({x:g.x,y:g.y,g})),clip:false,pointRadius:gs.map(g=>6+Math.min(g.n.length-1,4)*1.5),pointHoverRadius:10,pointBackgroundColor:gs.map(g=>Q[q(g)][2]),pointBorderColor:card,pointBorderWidth:2}]},
+    options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:10,right:16,left:6,bottom:4}},
+      scales:{x:{min:0,max:100,title:{display:true,text:'Kepatuhan (% tepat waktu)'},grid:{color:line},ticks:{callback:v=>v+'%'}},y:{min:0,max:100,title:{display:true,text:'Akurasi (%)'},grid:{color:line},ticks:{callback:v=>v+'%'}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>c[0].raw.g.n.join(', '),label:c=>['Kepatuhan: '+f1(c.raw.x),'Akurasi: '+f1(c.raw.y)]}}}}}));
+}
+
+/* ===== Unggah data ===== */
+let custom=false,srcName='';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MON={jan:'Jan',feb:'Feb',mar:'Mar',apr:'Apr',may:'Mei',mei:'Mei',jun:'Jun',jul:'Jul',aug:'Ags',agu:'Ags',sep:'Sep',oct:'Okt',okt:'Okt',nov:'Nov',dec:'Des',des:'Des'};
+const FIND={km:['kepatuhan','monthly'],am:['akurasi','monthly'],kw:['kepatuhan','weekly'],aw:['akurasi','weekly']};
+const norm=s=>String(s==null?'':s).trim();
+const dname=s=>{s=norm(s);return /^proses[_ ]?eng/i.test(s)?'Proses Engineering':s};
+const isCorp=s=>/^co+rporate$/i.test(norm(s));
+function cellVal(v){
+  if(v==null)return null;
+  if(typeof v==='string'){const t=v.trim().toUpperCase().replace(/\s+/g,'');if(!t)return null;if(t==='ONTIME')return 100;if(t==='LATE')return 0;const n=parseFloat(t.replace(',','.'));if(isNaN(n))return null;v=n}
+  if(typeof v!=='number'||isNaN(v))return null;
+  return Math.round((v<=1.0001?v*100:v)*10)/10}
+function parseSheet(rows,o,src){
+  const hr=rows.findIndex(r=>r&&r.some(isCorp));if(hr<0)return null;
+  const H=rows[hr],ci=H.findIndex(isCorp);
+  const li=H.findIndex(x=>/shortmonthweek/i.test(norm(x))),mi=H.findIndex(x=>/^month$/i.test(norm(x))),lc=li>=0?li:mi;if(lc<0)return null;
+  const cols=[],seen=new Set();let as=-1;
+  for(let j=ci+1;j<H.length;j++){const n=dname(H[j]);if(!n)continue;if(seen.has(n)){as=j;break}seen.add(n);cols.push([j,n])}
+  let ac=-1;if(as>=0)for(let j=as;j<H.length;j++)if(dname(H[j])==='Finance'){ac=j;break}
+  const per=[];let ytd=null;
+  for(let i=hr+1;i<rows.length;i++){const r=rows[i]||[],lab=norm(r[lc]);
+    if(!lab){if(i===hr+1&&typeof r[ci]==='number')ytd=Math.round(r[ci]*1000)/10;continue}
+    const vals=cols.map(c=>cellVal(r[c[0]]));if(!vals.some(v=>v!=null))continue;
+    const nn=vals.filter(v=>v!=null),cv=cellVal(r[ci]);
+    per.push({l:li>=0?lab.replace(/^([A-Za-z]+)-/,(m,a)=>(MON[a.slice(0,3).toLowerCase()]||a)+'-'):(MON[lab.slice(0,3).toLowerCase()]||lab),vals,calc:sum(nn)/nn.length,file:cv,a:ac>=0?cellVal(r[ac]):null})}
+  const keep=cols.map((c,k)=>per.some(p=>p.vals[k]!=null)?k:-1).filter(k=>k>=0);
+  if(!per.length||!keep.length)return null;
+  const corp=per.map(p=>p.file!=null?p.file:p.calc),mn=Math.min(...corp);
+  const out={tab:o.tab,bin:o.bin,title:o.title,hp:o.hp,labels:per.map(p=>p.l),depts:keep.map(k=>cols[k][1]),rows:keep.map(k=>per.map(p=>p.vals[k])),corp,ytd,ymin:Math.max(0,Math.min(90,Math.floor((mn-5)/10)*10))};
+  if(per.some(p=>p.a!=null)){out.aud=per.map(p=>p.a);out.audName='Akurasi by Audit (Finance)'}
+  let note='Data '+out.labels[0]+' sampai '+out.labels[out.labels.length-1]+' dari file '+src+'. Sel kosong (-) berarti belum ada data.';
+  if(o.bin){const bad=per.filter(p=>p.file!=null&&Math.abs(p.file-p.calc)>1).map(p=>p.l+': skor Corporate di file '+f1(p.file)+', hitungan dari status departemen '+f1(p.calc)+'. Cek penulisan status di sheet (misalnya "ONTIME" tanpa spasi).');
+    if(bad.length)note+=' '+bad.slice(0,3).join(' ')}
+  out.note=note;return out}
+function applyData(next,name){Object.keys(next).forEach(k=>{DS[k]=next[k]});custom=true;srcName=name;
+  document.getElementById('dlbtn').hidden=false;document.getElementById('rstbtn').hidden=false;render()}
+function ensureXlsx(){
+  if(window.XLSX)return Promise.resolve();
+  return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    s.onload=()=>window.XLSX?ok():no(new Error('Pembaca Excel tidak aktif.'));
+    s.onerror=()=>no(new Error('Pembaca Excel gagal dimuat. Periksa koneksi internet, atau jaringan/pemblokir iklan yang memblokir cdnjs.cloudflare.com dan cdn.jsdelivr.net.'));
+    document.head.appendChild(s)})}
+async function handleFile(f){
+  const st=document.getElementById('upst');st.className='';
+  try{
+    st.textContent='Membaca file...';
+    await ensureXlsx();
+    const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),next={},miss=[];
+    Object.keys(FIND).forEach(k=>{
+      const nm=wb.SheetNames.find(n=>{const t=n.toLowerCase();return t.includes('input')&&FIND[k].every(w=>t.includes(w))});
+      const rows=nm?XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,defval:null,raw:true}):null;
+      const r=rows&&parseSheet(rows,DS[k],f.name);
+      if(r)next[k]=r;else miss.push(DS[k].tab)});
+    if(!Object.keys(next).length)throw new Error('Sheet input tidak ditemukan atau kosong. Pastikan file punya sheet Input Kepatuhan dan Akurasi (Monthly dan Weekly).');
+    applyData(next,f.name);
+    st.className='ok';
+    st.textContent='Data diperbarui dari '+f.name+'. Periode terakhir: '+Object.keys(next).map(k=>next[k].tab+' ('+next[k].labels[next[k].labels.length-1]+')').join(', ')+'.'+(miss.length?' Tidak terbaca (tetap data lama): '+miss.join(', ')+'.':'')
+  }catch(e){st.className='err';st.textContent='Gagal membaca file: '+e.message}}
+function dlJson(){const o={version:1,source:srcName,updated:new Date().toISOString(),sets:{}};
+  Object.keys(DS).forEach(k=>{const d=DS[k];o.sets[k]={labels:d.labels,depts:d.depts,rows:d.rows,corp:d.corp,aud:d.aud||null,audName:d.audName||null,ytd:d.ytd,ymin:d.ymin,note:d.note}});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='data.json';a.click()}
+async function loadRemote(){
+  if(!/^https?:/.test(location.protocol))return;
+  try{const r=await fetch('data.json',{cache:'no-store'});if(!r.ok)return;const o=await r.json(),next={};
+    Object.keys(o.sets||{}).forEach(k=>{if(DS[k]){const s=o.sets[k];next[k]={tab:DS[k].tab,bin:DS[k].bin,title:DS[k].title,hp:DS[k].hp,...s}}});
+    if(Object.keys(next).length){applyData(next,o.source||'data.json');const st=document.getElementById('upst');st.className='ok';st.textContent='Memakai data.json dari server (sumber: '+(o.source||'-')+').'}}catch(e){}}
+(function(){const fi=document.getElementById('upfile'),dr=document.getElementById('drop');
+  document.getElementById('upbtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}});
+  fi.onchange=()=>{if(fi.files[0])handleFile(fi.files[0]);fi.value=''};
+  document.getElementById('dlbtn').onclick=dlJson;
+  document.getElementById('rstbtn').onclick=()=>location.reload();
+  ['dragenter','dragover'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.add('drag')}));
+  ['dragleave','drop'].forEach(t=>dr.addEventListener(t,e=>{e.preventDefault();dr.classList.remove('drag')}));
+  dr.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)handleFile(f)})})();
+
+/* ===== Navigasi ===== */
+function render(){
+  charts.forEach(c=>c.destroy());charts=[];
+  const v=cur==='ex'?'exec':cur==='dp'?'dept':cur==='pm'?'map':'main';
+  ['main','exec','dept','map'].forEach(id=>document.getElementById(id).hidden=id!==v);
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===cur));
+  cur==='ex'?renderExec():cur==='dp'?renderDept():cur==='pm'?renderMap():renderMain();
+}
+const tb=document.getElementById('tabs');
+[['ex','Ringkasan Eksekutif'],['dp','Detail Departemen'],['pm','Peta Kepatuhan vs Akurasi'],...Object.keys(DS).map(k=>[k,DS[k].tab])].forEach(([k,t])=>{const b=document.createElement('button');b.textContent=t;b.dataset.k=k;b.setAttribute('role','tab');
+  b.onclick=()=>{cur=k;render()};tb.appendChild(b)});
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',render);
+window.addEventListener('error',e=>{const s=document.getElementById('upst');if(s&&!s.textContent){s.className='err';s.textContent='Terjadi kesalahan pada halaman: '+e.message}});
+cur='ex';
+render();
+loadRemote();
+</script>
+</body>
+</html>
