@@ -98,3 +98,33 @@ Secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
 Uji coba: tab **Actions** -> *Pengingat KPI* -> **Run workflow**. Hasil pesan juga tampil di log.
 Catatan: GitHub dapat menonaktifkan jadwal otomatis pada repo yang tidak aktif lama; bila terjadi, klik *Enable* di tab Actions.
+
+## Target per departemen dan indikator
+**Cara utama (tanpa mengubah Excel):** di area admin dashboard, bagian **Target per departemen dan indikator (%)**.
+Tabel bisa diedit langsung: baris = Corporate, Semua departemen, dan tiap departemen; kolom = indikator.
+Isi 0 sampai 100 (kosong = tanpa target), lalu klik **Simpan target**. Untuk target 100% di semua, klik
+**Terapkan target 100% ke semua**. Departemen yang selnya kosong memakai nilai baris **Semua departemen**.
+Perubahan target tercatat di Riwayat aktivitas dan tidak mengubah tanggal "diperbarui" data.
+
+**Cara alternatif:** sheet opsional bernama **Target** di Excel (nama sheet harus mengandung kata `target`):
+
+| Departemen | Kepatuhan Monthly | Kepatuhan Weekly | Akurasi Monthly | Akurasi Weekly |
+|---|---|---|---|---|
+| Corporate | 95 | 95 | 95 | 95 |
+| Semua departemen | 90 | 90 | 90 | 90 |
+| Finance | 100 | 100 | 95 | 95 |
+
+Nilai boleh `95`, `0,95`, atau `95%`. Kalau file punya sheet Target, target diganti seluruhnya. Kalau tidak,
+target yang sudah tersimpan (dari tabel di aplikasi) **tidak diubah**. Setelah unggah, aplikasi memperingatkan
+bila ada nama departemen di sheet Target yang tidak ada di data (salah ketik).
+
+Capaian = rata-rata seluruh periode yang tercatat (untuk kepatuhan: persentase tepat waktu).
+Tampil di: tabel tiap indikator (kolom Rata-rata, Target, Status; sel akurasi di bawah target bergaris merah),
+kartu Target Corporate, Ringkasan Eksekutif, dan Detail Departemen (kartu Capaian vs target).
+Peta kepatuhan vs akurasi tetap memakai garis 90% yang tetap, tidak mengikuti target.
+
+### Target OM mengikuti OPC
+Selama OM belum punya target sendiri, dashboard OM memakai target OPC (Corporate, Semua departemen, dan
+target per departemen yang namanya sama). Diatur di `TARGET_FOLLOWS = {"om": "opc"}` pada `app.py`.
+Begitu admin menyimpan target di OM (tabel target atau sheet Target di Excel OM), target OM sendiri yang berlaku
+dan tidak lagi ikut OPC. Kalau OPC belum punya target, OM juga tanpa target.
