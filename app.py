@@ -31,6 +31,10 @@ DATASETS = {"opc": "OPC", "om": "OM"}  # kunci -> label di layar. Tambah dataset
 NO_TARGETS = {"corp": {}, "default": {}, "dept": {}}
 EMPTY = {"version": 1, "source": None, "updated": None, "sets": {}, "notes": {"exec": {}, "dept": {}}, "targets": NO_TARGETS}
 IND_ORDER = ["km", "kw", "am", "aw"]
+# Dataset yang targetnya mengikuti dataset lain selama belum punya target sendiri.
+# "om": "opc" berarti OM memakai target OPC (termasuk target per departemen yang namanya sama).
+# Begitu admin menyimpan target di OM (atau mengunggah Excel OM dengan sheet Target), target OM sendiri yang berlaku.
+TARGET_FOLLOWS = {"om": "opc"}
 WIB = timezone(timedelta(hours=7))
 AUDIT_MAX = 300
 
@@ -136,8 +140,22 @@ def with_meta(o):
     return o
 
 
+def _has_targets(t):
+    return bool(t["corp"] or t["default"] or t["dept"])
+
+
 @st.cache_data(ttl=30, show_spinner=False)
 def load_data(key):
+    o = _load_raw(key)
+    src = TARGET_FOLLOWS.get(key)
+    if src in DATASETS and not _has_targets(o["targets"]):
+        t = _load_raw(src)["targets"]
+        if _has_targets(t):
+            o = {**o, "targets": json.loads(json.dumps(t))}
+    return o
+
+
+def _load_raw(key):
     cfg = gh_cfg()
     if cfg:
         try:
