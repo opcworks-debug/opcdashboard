@@ -19,6 +19,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import pandas as pd
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
@@ -27,7 +28,9 @@ from excel_parser import META, TABS, parse_workbook
 
 BASE = Path(__file__).resolve().parent
 DATASETS = {"opc": "OPC", "om": "OM"}  # kunci -> label di layar. Tambah dataset baru cukup di sini.
-EMPTY = {"version": 1, "source": None, "updated": None, "sets": {}, "notes": {"exec": {}, "dept": {}}}
+NO_TARGETS = {"corp": {}, "default": {}, "dept": {}}
+EMPTY = {"version": 1, "source": None, "updated": None, "sets": {}, "notes": {"exec": {}, "dept": {}}, "targets": NO_TARGETS}
+IND_ORDER = ["km", "kw", "am", "aw"]
 WIB = timezone(timedelta(hours=7))
 AUDIT_MAX = 300
 
@@ -129,6 +132,7 @@ def with_meta(o):
     o = dict(o)
     o["sets"] = {k: {**META.get(k, {}), **v} for k, v in o.get("sets", {}).items()}
     o.setdefault("notes", {"exec": {}, "dept": {}})
+    o.setdefault("targets", NO_TARGETS)
     return o
 
 
@@ -151,13 +155,8 @@ def load_data(key):
     return with_meta(EMPTY)
 
 
-def save_data(key, sets, notes, source):
-    """Return (pesan_status, ada_peringatan)."""
-    cur = dict(load_data(key))
-    cur["sets"] = {**cur.get("sets", {}), **sets}  # sheet yang gagal dibaca tetap memakai data lama
-    cur["notes"] = notes  # catatan selalu mengikuti file terbaru
-    cur["source"] = source
-    cur["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+def persist(key, cur, message):
+    """Simpan data satu dataset (lokal + GitHub bila aktif). Return (pesan_status, ada_peringatan)."""
     local = BASE / "data" / f"data_{key}.json"
     local.parent.mkdir(parents=True, exist_ok=True)
     local.write_text(json.dumps(cur, ensure_ascii=False), encoding="utf-8")
@@ -165,12 +164,67 @@ def save_data(key, sets, notes, source):
     cfg = gh_cfg()
     if cfg:
         try:
-            gh_put(*cfg, f"data_{key}.json", cur, f"Update data KPI {key.upper()} dari unggahan Excel")
+            gh_put(*cfg, f"data_{key}.json", cur, message)
             msg, warn = f"Disimpan permanen ke GitHub (branch {cfg[2]}).", False
         except Exception as e:
             msg = f"Gagal menyimpan ke GitHub ({e}). Data hanya tersimpan sementara di server."
     st.cache_data.clear()
     return msg, warn
+
+
+def save_data(key, sets, notes, targets, source):
+    """Return (pesan_status, ada_peringatan)."""
+    cur = dict(load_data(key))
+    cur["sets"] = {**cur.get("sets", {}), **sets}  # sheet yang gagal dibaca tetap memakai data lama
+    cur["notes"] = notes  # catatan selalu mengikuti file terbaru
+    if targets is not None:  # tanpa sheet Target di file baru, target yang sudah ada dipertahankan
+        cur["targets"] = targets
+    cur["source"] = source
+    cur["updated"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return persist(key, cur, f"Update data KPI {key.upper()} dari unggahan Excel")
+
+
+def save_targets(key, targets):
+    cur = dict(load_data(key))
+    cur["targets"] = targets  # tidak mengubah "updated": itu penanda waktu data Excel
+    return persist(key, cur, f"Ubah target KPI {key.upper()}")
+
+
+# ---------- target: tabel yang bisa diedit di aplikasi ----------
+def targets_df(data, ks, depts):
+    t = data["targets"]
+    saved = bool(t["corp"] or t["default"] or t["dept"])
+    first = None if saved else 100.0  # belum ada target tersimpan: usulan awal 100%, baru berlaku setelah disimpan
+    rows = [[t["corp"].get(k, first) for k in ks], [t["default"].get(k, first) for k in ks]]
+    rows += [[t["dept"].get(d, {}).get(k) for k in ks] for d in depts]
+    return pd.DataFrame(rows, index=["Corporate", "Semua departemen"] + depts,
+                        columns=[META[k]["tab"] for k in ks], dtype=float)
+
+
+def targets_from_df(df, ks, old):
+    """Gabungkan hasil editan ke target lama. Indikator yang tidak tampil di tabel tidak disentuh."""
+    out = {"corp": dict(old["corp"]), "default": dict(old["default"]), "dept": {d: dict(v) for d, v in old["dept"].items()}}
+    for k in ks:
+        out["corp"].pop(k, None)
+        out["default"].pop(k, None)
+        for v in out["dept"].values():
+            v.pop(k, None)
+    for name, row in df.iterrows():
+        for k, tab in zip(ks, df.columns):
+            v = row[tab]
+            if v is None or v != v:  # kosong / NaN
+                continue
+            v = float(v)
+            if not 0 <= v <= 100:
+                raise ValueError(f"Target {name} / {tab} harus antara 0 dan 100 (isi: {v:g}).")
+            if name == "Corporate":
+                out["corp"][k] = v
+            elif name == "Semua departemen":
+                out["default"][k] = v
+            else:
+                out["dept"].setdefault(name, {})[k] = v
+    out["dept"] = {d: v for d, v in out["dept"].items() if v}
+    return out
 
 
 def clear_data(key):
@@ -263,14 +317,14 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                 type=["xlsx", "xlsm"], key=f"up_{key}")
             if up and st.button("Proses dan simpan", type="primary"):
                 try:
-                    sets, missing, notes = parse_workbook(io.BytesIO(up.getvalue()), up.name)
+                    sets, missing, notes, targets = parse_workbook(io.BytesIO(up.getvalue()), up.name)
                 except Exception as e:
                     st.error(f"File Excel tidak bisa dibaca: {e}")
                 else:
                     if not sets:
                         st.error("Sheet input tidak ditemukan atau kosong. Pastikan ada sheet Input Kepatuhan dan Akurasi (Monthly dan Weekly).")
                     else:
-                        msg, warn = save_data(key, sets, notes, up.name)
+                        msg, warn = save_data(key, sets, notes, targets, up.name)
                         add_audit(user, "unggah", key, up.name)
                         periods = ", ".join(f"{TABS[k]} ({v['labels'][-1]})" for k, v in sets.items())
                         st.success(f"Data {label} diperbarui. Periode terakhir: {periods}.")
@@ -278,6 +332,15 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                             len(v["pos"]) + len(v["neg"]) for v in notes["exec"].values())
                         st.info(f"Catatan dibaca dari sheet Catatan: {n_notes} baris." if n_notes
                                 else "Tidak ada sheet Catatan di file ini, jadi dashboard hanya menampilkan ringkasan otomatis dari angka.")
+                        if targets is None:
+                            st.info("Tidak ada sheet Target di file ini. Target yang sudah tersimpan tidak diubah.")
+                        else:
+                            n_t = sum(len(v) for v in targets["dept"].values()) + len(targets["corp"]) + len(targets["default"])
+                            st.info(f"Target dibaca dari sheet Target: {n_t} nilai.")
+                            known = {d for s_ in load_data(key)["sets"].values() for d in s_["depts"]}
+                            unknown = sorted(d for d in targets["dept"] if d not in known)
+                            if unknown:
+                                st.warning("Departemen di sheet Target tidak ada di data (cek penulisan nama): " + ", ".join(unknown))
                         (st.warning if warn else st.info)(msg)
                         if missing:
                             st.warning("Tidak terbaca (tetap data lama): " + ", ".join(TABS[k] for k in missing))
@@ -291,6 +354,40 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
             if not gh_cfg():
                 st.warning("Penyimpanan permanen belum aktif: data hilang saat app di-reboot. "
                            "Isi `GITHUB_TOKEN` dan `GITHUB_REPO` di Secrets (lihat README).")
+
+            st.divider()
+            st.markdown("**Target per departemen dan indikator (%)**")
+            cur_data = load_data(key)
+            ks = [k for k in IND_ORDER if k in cur_data["sets"]]
+            if not ks:
+                st.caption("Unggah data Excel dulu, lalu target bisa diatur di sini.")
+            else:
+                depts = list(dict.fromkeys(d for k in ks for d in cur_data["sets"][k]["depts"]))
+                saved = bool(cur_data["targets"]["corp"] or cur_data["targets"]["default"] or cur_data["targets"]["dept"])
+                st.caption("Isi 0 sampai 100. Kosong = tanpa target. Baris **Semua departemen** dipakai untuk departemen "
+                           "yang selnya kosong. Excel tidak perlu diubah." + ("" if saved else
+                           " Belum ada target tersimpan: angka 100 di bawah hanya usulan, klik **Simpan target** untuk menerapkan."))
+                edited = st.data_editor(
+                    targets_df(cur_data, ks, depts), key=f"tg_{key}",
+                    column_config={META[k]["tab"]: st.column_config.NumberColumn(
+                        META[k]["tab"], min_value=0, max_value=100, step=1, format="%.1f") for k in ks})
+                c1, c2 = st.columns(2)
+                if c1.button("Simpan target", key=f"tg_save_{key}", type="primary"):
+                    try:
+                        new_t = targets_from_df(edited, ks, cur_data["targets"])
+                    except ValueError as e:
+                        st.error(str(e))
+                    else:
+                        msg, warn = save_targets(key, new_t)
+                        add_audit(user, "ubah target", key, "tabel target")
+                        st.success("Target disimpan.")
+                        (st.warning if warn else st.info)(msg)
+                if c2.button("Terapkan target 100% ke semua", key=f"tg_all_{key}"):
+                    all100 = {"corp": {k: 100.0 for k in ks}, "default": {k: 100.0 for k in ks}, "dept": {}}
+                    msg, warn = save_targets(key, all100)
+                    add_audit(user, "ubah target", key, "100% untuk semua")
+                    st.success("Target 100% diterapkan ke semua departemen dan indikator.")
+                    (st.warning if warn else st.info)(msg)
 
             rows = [
                 {"Waktu (WIB)": datetime.fromisoformat(e["time"]).astimezone(WIB).strftime("%d/%m/%Y %H:%M"),
