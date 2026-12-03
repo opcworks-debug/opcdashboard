@@ -24,17 +24,12 @@ import requests
 import streamlit as st
 import streamlit.components.v1 as components
 
-from excel_parser import META, TABS, parse_workbook
 
 BASE = Path(__file__).resolve().parent
 DATASETS = {"opc": "OPC", "om": "OM"}  # kunci -> label di layar. Tambah dataset baru cukup di sini.
 NO_TARGETS = {"corp": {}, "default": {}, "dept": {}}
 EMPTY = {"version": 1, "source": None, "updated": None, "sets": {}, "notes": {"exec": {}, "dept": {}}, "targets": NO_TARGETS}
 IND_ORDER = ["km", "kw", "am", "aw"]
-# Dataset yang targetnya mengikuti dataset lain selama belum punya target sendiri.
-# "om": "opc" berarti OM memakai target OPC (termasuk target per departemen yang namanya sama).
-# Begitu admin menyimpan target di OM (atau mengunggah Excel OM dengan sheet Target), target OM sendiri yang berlaku.
-TARGET_FOLLOWS = {"om": "opc"}
 WIB = timezone(timedelta(hours=7))
 AUDIT_MAX = 300
 
@@ -43,6 +38,18 @@ st.markdown(
     "<style>.block-container{padding-top:4rem;padding-bottom:0;max-width:1280px}</style>",
     unsafe_allow_html=True,
 )
+
+
+# ---------- pastikan excel_parser.py versi terbaru (file di GitHub harus diganti bersamaan) ----------
+try:
+    import excel_parser
+    from excel_parser import META, TABS, diagnose, parse_workbook
+    if not hasattr(excel_parser, "parse_targets"):
+        raise ImportError("excel_parser.py versi lama")
+except ImportError:
+    st.error("File `excel_parser.py` di GitHub masih versi lama dan tidak cocok dengan `app.py`. "
+             "Ganti `excel_parser.py` (dan `dashboard.html`) dengan versi dari zip terbaru, lalu reboot app.")
+    st.stop()
 
 
 # ---------- secrets ----------
@@ -140,22 +147,8 @@ def with_meta(o):
     return o
 
 
-def _has_targets(t):
-    return bool(t["corp"] or t["default"] or t["dept"])
-
-
 @st.cache_data(ttl=30, show_spinner=False)
 def load_data(key):
-    o = _load_raw(key)
-    src = TARGET_FOLLOWS.get(key)
-    if src in DATASETS and not _has_targets(o["targets"]):
-        t = _load_raw(src)["targets"]
-        if _has_targets(t):
-            o = {**o, "targets": json.loads(json.dumps(t))}
-    return o
-
-
-def _load_raw(key):
     cfg = gh_cfg()
     if cfg:
         try:
@@ -306,6 +299,15 @@ def add_audit(user, action, key="", detail=""):
     return err
 
 
+def show_diagnosis(up):
+    """Tampilkan sheet apa saja yang ada di file dan mengapa terbaca atau tidak."""
+    try:
+        items = diagnose(io.BytesIO(up.getvalue()))
+    except Exception:
+        return
+    st.markdown("**Isi file yang diunggah:**\n" + "\n".join(f"- `{n}`: {why}" for n, why in items))
+
+
 # ---------- pilih dataset ----------
 key = st.radio("Dataset", list(DATASETS), format_func=DATASETS.get, horizontal=True, label_visibility="collapsed")
 label = DATASETS[key]
@@ -340,7 +342,8 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                     st.error(f"File Excel tidak bisa dibaca: {e}")
                 else:
                     if not sets:
-                        st.error("Sheet input tidak ditemukan atau kosong. Pastikan ada sheet Input Kepatuhan dan Akurasi (Monthly dan Weekly).")
+                        st.error("Tidak ada sheet yang bisa dibaca. Pastikan file punya sheet Kepatuhan dan Akurasi (Monthly atau Weekly).")
+                        show_diagnosis(up)
                     else:
                         msg, warn = save_data(key, sets, notes, targets, up.name)
                         add_audit(user, "unggah", key, up.name)
@@ -362,6 +365,7 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
                         (st.warning if warn else st.info)(msg)
                         if missing:
                             st.warning("Tidak terbaca (tetap data lama): " + ", ".join(TABS[k] for k in missing))
+                            show_diagnosis(up)
                         for k, v in sets.items():  # sel kosong pada periode terakhir
                             kosong = [d for d, row in zip(v["depts"], v["rows"])
                                       if row[-1] is None and any(x is not None for x in row)]

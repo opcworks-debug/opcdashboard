@@ -1,4 +1,4 @@
-"""Membaca file Excel KPI OPC (sheet "Input Kepatuhan/Akurasi, Monthly/Weekly")
+"""Membaca file Excel KPI (sheet "Input Kepatuhan/Akurasi, Monthly/Weekly"), dipakai semua dataset (OPC, OM, ...)
 dan mengubahnya menjadi struktur data yang dipakai dashboard.
 
 Logikanya sama dengan parser JavaScript versi lama, hanya dipindah ke Python.
@@ -235,16 +235,95 @@ def parse_notes(wb):
     return out
 
 
+def parse_targets(wb):
+    """Sheet opsional bernama 'Target': baris = departemen, kolom = indikator, isi = target (%).
+
+    Baris khusus: 'Corporate' (target skor Corporate) dan 'Semua departemen' / 'Default'
+    (target untuk departemen yang tidak punya baris sendiri).
+    Return None bila sheet tidak ada (target lama tidak diubah), atau dict walau kosong.
+    """
+    name = next((n for n in wb.sheetnames if "target" in n.lower()), None)
+    if not name:
+        return None
+    out = {"corp": {}, "default": {}, "dept": {}}
+    rows = [list(r) for r in wb[name].iter_rows(values_only=True)]
+    hi = next((i for i, r in enumerate(rows) if any(_ind_key(c) for c in r)), None)
+    if hi is None:
+        return out
+    H = rows[hi]
+    cols = {j: _ind_key(c) for j, c in enumerate(H) if _ind_key(c)}
+    dc = next((j for j, c in enumerate(H) if norm(c).lower() in ("departemen", "dept", "unit")), None)
+    if dc is None:
+        dc = next((j for j, c in enumerate(H) if norm(c) and j not in cols), 0)
+    for r in rows[hi + 1:]:
+        label = safe(at(r, dc))
+        if not label:
+            continue
+        low = label.lower()
+        vals = {}
+        for j, k in cols.items():
+            v = cell_val(at(r, j))
+            if v is not None and 0 <= v <= 100:
+                vals[k] = v
+        if not vals:
+            continue
+        if low == "corporate":
+            out["corp"].update(vals)
+        elif low in ("semua", "semua departemen", "default", "all"):
+            out["default"].update(vals)
+        else:
+            out["dept"].setdefault(dname(label), {}).update(vals)
+    return out
+
+
+def find_sheet(names, words):
+    """Sheet berisi kata-kata itu. Utamakan yang namanya mengandung 'input'; cadangan: tanpa kata 'input'."""
+    low = [(n, n.lower()) for n in names]
+    hit = next((n for n, l in low if "input" in l and all(w in l for w in words)), None)
+    return hit or next((n for n, l in low if all(w in l for w in words)
+                        and not any(x in l for x in ("target", "catatan"))), None)
+
+
+def _why(rows):
+    hr = next((i for i, r in enumerate(rows) if r and any(is_corp(c) for c in r)), -1)
+    if hr < 0:
+        return "tidak ada sel berjudul 'Corporate'"
+    H = rows[hr]
+    ci = next(j for j, c in enumerate(H) if is_corp(c))
+    if not any(re.search(r"shortmonthweek", norm(c), re.I) or re.fullmatch(r"month", norm(c), re.I) for c in H):
+        return "tidak ada kolom berjudul 'Month' atau 'ShortMonthWeek' di baris yang sama dengan 'Corporate'"
+    if not any(norm(c) for c in H[ci + 1:]):
+        return "tidak ada kolom departemen di kanan kolom 'Corporate'"
+    return "tidak ada baris data yang berisi angka atau ONTIME/LATE"
+
+
+def diagnose(path):
+    """Daftar (nama sheet, keterangan) untuk membantu mencari tahu mengapa file tidak terbaca."""
+    out = []
+    wb = load_workbook(path, read_only=True, data_only=True)
+    try:
+        for n in wb.sheetnames:
+            key = next((k for k, w in FIND.items() if find_sheet([n], w)), None)
+            if not key:
+                low = n.lower()
+                out.append((n, "sheet pendukung (Target/Catatan)" if ("target" in low or "catatan" in low)
+                            else "dilewati: nama sheet tidak memuat kata kepatuhan/akurasi dan monthly/weekly"))
+                continue
+            rows = [list(r) for r in wb[n].iter_rows(values_only=True)]
+            ok = parse_sheet(rows, key, "")
+            out.append((n, f"dikenali sebagai {TABS[key]}, " + ("terbaca" if ok else "GAGAL dibaca: " + _why(rows))))
+    finally:
+        wb.close()
+    return out
+
+
 def parse_workbook(path, src_name):
-    """Return (sets, missing_keys, notes)."""
+    """Return (sets, missing_keys, notes, targets). targets=None bila file tidak punya sheet Target."""
     wb = load_workbook(path, read_only=True, data_only=True)
     sets, missing = {}, []
     try:
         for key, words in FIND.items():
-            name = next(
-                (n for n in wb.sheetnames if "input" in n.lower() and all(w in n.lower() for w in words)),
-                None,
-            )
+            name = find_sheet(wb.sheetnames, words)
             result = None
             if name:
                 rows = [list(r) for r in wb[name].iter_rows(values_only=True)]
@@ -254,6 +333,7 @@ def parse_workbook(path, src_name):
             else:
                 missing.append(key)
         notes = parse_notes(wb)
+        targets = parse_targets(wb)
     finally:
         wb.close()
-    return sets, missing, notes
+    return sets, missing, notes, targets

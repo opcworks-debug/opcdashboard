@@ -123,8 +123,12 @@ Tampil di: tabel tiap indikator (kolom Rata-rata, Target, Status; sel akurasi di
 kartu Target Corporate, Ringkasan Eksekutif, dan Detail Departemen (kartu Capaian vs target).
 Peta kepatuhan vs akurasi tetap memakai garis 90% yang tetap, tidak mengikuti target.
 
-### Target OM mengikuti OPC
-Selama OM belum punya target sendiri, dashboard OM memakai target OPC (Corporate, Semua departemen, dan
-target per departemen yang namanya sama). Diatur di `TARGET_FOLLOWS = {"om": "opc"}` pada `app.py`.
-Begitu admin menyimpan target di OM (tabel target atau sheet Target di Excel OM), target OM sendiri yang berlaku
-dan tidak lagi ikut OPC. Kalau OPC belum punya target, OM juga tanpa target.
+## OPC dan OM berjalan identik
+Semua fitur (unggah, catatan, target, riwayat aktivitas, pengingat, kosongkan manual) memakai kunci dataset,
+jadi OM sama persis dengan OPC dan datanya terpisah (`data_om.json`). Pilih **OM** di atas halaman lalu unggah
+Excel OM. Target OM bisa berbeda dari OPC. Pengingat membaca kedua dataset.
+
+Kalau Excel OM tidak terbaca, aplikasi menampilkan **"Isi file yang diunggah"**: daftar semua sheet di file,
+sheet mana yang dikenali sebagai indikator apa, dan alasan sheet yang gagal (misalnya tidak ada sel berjudul
+`Corporate`, atau tidak ada kolom `Month`/`ShortMonthWeek`). Nama sheet tidak harus memuat kata `input`;
+yang penting memuat kata kepatuhan/akurasi dan monthly/weekly.
