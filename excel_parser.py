@@ -91,6 +91,36 @@ def at(row, j):
     return row[j] if 0 <= j < len(row) else None
 
 
+def corp_from_rows(rows, n):
+    """Skor Corporate per periode = rata-rata departemen yang punya data pada periode itu (bobot sama)."""
+    out = []
+    for i in range(n):
+        vals = [r[i] for r in rows if i < len(r) and r[i] is not None]
+        out.append(round(sum(vals) / len(vals), 2) if vals else 0.0)
+    return out
+
+
+def ymin_for(corp):
+    return max(0, min(90, math.floor((min(corp) - 5) / 10) * 10))
+
+
+def make_note(labels, src):
+    return (f"Data {labels[0]} sampai {labels[-1]} dari file {src}. "
+            "Skor Corporate dihitung dari rata-rata departemen. Sel kosong (-) berarti belum ada data.")
+
+
+def recompute_corp(s, src="-"):
+    """Hitung ulang ringkasan dari data departemen. Dipakai juga untuk data lama yang tersimpan memakai
+    kolom Corporate dari file Excel."""
+    s = dict(s)
+    if s.get("rows") and s.get("labels"):
+        s["corp"] = corp_from_rows(s["rows"], len(s["labels"]))
+        s["ymin"] = ymin_for(s["corp"])
+        s["note"] = make_note(s["labels"], src)
+    s["ytd"] = None
+    return s
+
+
 def period_label(v, weekly):
     if isinstance(v, (dt.datetime, dt.date)):
         return MON_NUM[v.month - 1]
@@ -134,24 +164,18 @@ def parse_sheet(rows, key, src):
                 ac = j
                 break
 
-    per, ytd = [], None
+    per = []
     for i in range(hr + 1, len(rows)):
         r = rows[i] or []
         lab = period_label(at(r, lc), li >= 0) if at(r, lc) is not None else ""
         if not lab:
-            v = at(r, ci)
-            if i == hr + 1 and isinstance(v, (int, float)) and not isinstance(v, bool):
-                ytd = round(v * 1000) / 10
             continue
         vals = [cell_val(at(r, c[0])) for c in cols]
         if not any(v is not None for v in vals):
             continue
-        nn = [v for v in vals if v is not None]
         per.append({
             "l": lab,
             "vals": vals,
-            "calc": sum(nn) / len(nn),
-            "file": cell_val(at(r, ci)),
             "a": cell_val(at(r, ac)) if ac >= 0 else None,
         })
 
@@ -159,16 +183,17 @@ def parse_sheet(rows, key, src):
     if not per or not keep:
         return None
 
-    corp = [p["file"] if p["file"] is not None else p["calc"] for p in per]
-    mn = min(corp)
+    labels = [p["l"] for p in per]
+    rows_out = [[p["vals"][k] for p in per] for k in keep]
+    corp = corp_from_rows(rows_out, len(labels))  # dihitung dari departemen, bukan dari kolom Corporate di file
     out = {
         **META[key],
-        "labels": [p["l"] for p in per],
+        "labels": labels,
         "depts": [cols[k][1] for k in keep],
-        "rows": [[p["vals"][k] for p in per] for k in keep],
-        "corp": [round(c, 2) for c in corp],
-        "ytd": ytd,
-        "ymin": max(0, min(90, math.floor((mn - 5) / 10) * 10)),
+        "rows": rows_out,
+        "corp": corp,
+        "ytd": None,
+        "ymin": ymin_for(corp),
         "aud": None,
         "audName": None,
     }
@@ -176,18 +201,7 @@ def parse_sheet(rows, key, src):
         out["aud"] = [p["a"] for p in per]
         out["audName"] = "Akurasi by Audit (Finance)"
 
-    note = f"Data {out['labels'][0]} sampai {out['labels'][-1]} dari file {src}. Sel kosong (-) berarti belum ada data."
-    if key in BINARY:
-        bad = []
-        for p in per:
-            if p["file"] is not None and abs(p["file"] - p["calc"]) > 1:
-                bad.append(
-                    f"{p['l']}: skor Corporate di file {p['file']:.1f}%, hitungan dari status departemen "
-                    f"{p['calc']:.1f}%. Cek penulisan status di sheet (misalnya \"ONTIME\" tanpa spasi)."
-                )
-        if bad:
-            note += " " + " ".join(bad[:3])
-    out["note"] = note
+    out["note"] = make_note(labels, src)
     return out
 
 
