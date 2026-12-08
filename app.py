@@ -43,8 +43,8 @@ st.markdown(
 # ---------- pastikan excel_parser.py versi terbaru (file di GitHub harus diganti bersamaan) ----------
 try:
     import excel_parser
-    from excel_parser import META, TABS, diagnose, parse_workbook
-    if not hasattr(excel_parser, "parse_targets"):
+    from excel_parser import META, TABS, diagnose, parse_workbook, recompute_corp
+    if not hasattr(excel_parser, "recompute_corp"):
         raise ImportError("excel_parser.py versi lama")
 except ImportError:
     st.error("File `excel_parser.py` di GitHub masih versi lama dan tidak cocok dengan `app.py`. "
@@ -139,9 +139,10 @@ def gh_delete(tok, repo, br, key):
 
 # ---------- load / save data ----------
 def with_meta(o):
-    """Lengkapi data lama yang belum punya judul/satuan indikator."""
+    """Lengkapi data lama (judul/satuan indikator) dan hitung ulang skor Corporate dari data departemen."""
     o = dict(o)
-    o["sets"] = {k: {**META.get(k, {}), **v} for k, v in o.get("sets", {}).items()}
+    src = o.get("source") or "-"
+    o["sets"] = {k: recompute_corp({**META.get(k, {}), **v}, src) for k, v in o.get("sets", {}).items()}
     o.setdefault("notes", {"exec": {}, "dept": {}})
     o.setdefault("targets", NO_TARGETS)
     return o
@@ -202,38 +203,62 @@ def save_targets(key, targets):
 
 
 # ---------- target: tabel yang bisa diedit di aplikasi ----------
+def _blank(v):
+    return v is None or v != v
+
+
 def targets_df(data, ks, depts):
+    """Tabel target. Sel departemen menampilkan nilai yang berlaku (milik sendiri, atau ikut 'Semua departemen')."""
     t = data["targets"]
     saved = bool(t["corp"] or t["default"] or t["dept"])
     first = None if saved else 100.0  # belum ada target tersimpan: usulan awal 100%, baru berlaku setelah disimpan
-    rows = [[t["corp"].get(k, first) for k in ks], [t["default"].get(k, first) for k in ks]]
-    rows += [[t["dept"].get(d, {}).get(k) for k in ks] for d in depts]
+    corp = [t["corp"].get(k, first) for k in ks]
+    dflt = [t["default"].get(k, first) for k in ks]
+    rows = [corp, dflt]
+    for d in depts:
+        own = t["dept"].get(d, {})
+        rows.append([own.get(k, dflt[n]) for n, k in enumerate(ks)])
     return pd.DataFrame(rows, index=["Corporate", "Semua departemen"] + depts,
                         columns=[META[k]["tab"] for k in ks], dtype=float)
 
 
-def targets_from_df(df, ks, old):
-    """Gabungkan hasil editan ke target lama. Indikator yang tidak tampil di tabel tidak disentuh."""
+def _strip(old, ks):
     out = {"corp": dict(old["corp"]), "default": dict(old["default"]), "dept": {d: dict(v) for d, v in old["dept"].items()}}
     for k in ks:
         out["corp"].pop(k, None)
         out["default"].pop(k, None)
         for v in out["dept"].values():
             v.pop(k, None)
-    for name, row in df.iterrows():
+    return out
+
+
+def _check(v, name, tab):
+    v = float(v)
+    if not 0 <= v <= 100:
+        raise ValueError(f"Target {name} / {tab} harus antara 0 dan 100 (isi: {v:g}).")
+    return v
+
+
+def targets_from_df(df, orig, ks, old):
+    """Gabungkan editan ke target lama. 'orig' = tabel yang tadi ditampilkan.
+    Sel departemen yang tidak diubah tetap seperti semula (milik sendiri atau ikut 'Semua departemen').
+    Sel departemen yang dikosongkan kembali ikut 'Semua departemen'. Indikator yang tidak tampil tidak disentuh."""
+    out = _strip(old, ks)
+    for name, target in (("Corporate", out["corp"]), ("Semua departemen", out["default"])):
         for k, tab in zip(ks, df.columns):
-            v = row[tab]
-            if v is None or v != v:  # kosong / NaN
-                continue
-            v = float(v)
-            if not 0 <= v <= 100:
-                raise ValueError(f"Target {name} / {tab} harus antara 0 dan 100 (isi: {v:g}).")
-            if name == "Corporate":
-                out["corp"][k] = v
-            elif name == "Semua departemen":
-                out["default"][k] = v
-            else:
-                out["dept"].setdefault(name, {})[k] = v
+            v = df.at[name, tab]
+            if not _blank(v):
+                target[k] = _check(v, name, tab)
+    for name in df.index[2:]:
+        for k, tab in zip(ks, df.columns):
+            v, o = df.at[name, tab], orig.at[name, tab]
+            if _blank(v):
+                continue  # kosong = ikut Semua departemen
+            changed = _blank(o) or float(v) != float(o)
+            if changed:
+                out["dept"].setdefault(name, {})[k] = _check(v, name, tab)
+            elif k in old["dept"].get(name, {}):
+                out["dept"].setdefault(name, {})[k] = old["dept"][name][k]  # nilai sendiri yang tidak diubah
     out["dept"] = {d: v for d, v in out["dept"].items() if v}
     return out
 
@@ -379,6 +404,9 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
 
             st.divider()
             st.markdown("**Target per departemen dan indikator (%)**")
+            flash = st.session_state.pop("tg_flash", None)
+            if flash:
+                (st.warning if flash[0] == "warning" else st.success)(flash[1])
             cur_data = load_data(key)
             ks = [k for k in IND_ORDER if k in cur_data["sets"]]
             if not ks:
@@ -386,38 +414,35 @@ with st.expander(f"⬆️ Unggah data Excel {label}"):
             else:
                 depts = list(dict.fromkeys(d for k in ks for d in cur_data["sets"][k]["depts"]))
                 saved = bool(cur_data["targets"]["corp"] or cur_data["targets"]["default"] or cur_data["targets"]["dept"])
-                st.caption("Isi 0 sampai 100. Kosong = tanpa target. Baris **Semua departemen** dipakai untuk departemen "
-                           "yang selnya kosong. Excel tidak perlu diubah." + ("" if saved else
+                st.caption("Isi 0 sampai 100. Sel departemen menampilkan target yang berlaku: kalau tidak diubah, "
+                           "ikut baris **Semua departemen**. Mengosongkan sel departemen mengembalikannya ikut baris itu. "
+                           "Excel tidak perlu diubah." + ("" if saved else
                            " Belum ada target tersimpan: angka 100 di bawah hanya usulan, klik **Simpan target** untuk menerapkan."))
-                tg_ver = st.session_state.get(f"tg_ver_{key}", 0)  # naik setiap target disimpan, supaya tabel dimuat ulang
-                flash = st.session_state.pop(f"tg_flash_{key}", None)
-                if flash:
-                    st.success(flash[0])
-                    (st.warning if flash[2] else st.info)(flash[1])
+                ver_key = f"tgv_{key}"
+                ver = st.session_state.setdefault(ver_key, 0)
+                orig = targets_df(cur_data, ks, depts)
                 edited = st.data_editor(
-                    targets_df(cur_data, ks, depts), key=f"tg_{key}_{tg_ver}",
+                    orig, key=f"tg_{key}_{ver}",
                     column_config={META[k]["tab"]: st.column_config.NumberColumn(
                         META[k]["tab"], min_value=0, max_value=100, step=1, format="%.1f") for k in ks})
                 c1, c2 = st.columns(2)
+                new_t, how = None, ""
                 if c1.button("Simpan target", key=f"tg_save_{key}", type="primary"):
                     try:
-                        new_t = targets_from_df(edited, ks, cur_data["targets"])
+                        new_t, how = targets_from_df(edited, orig, ks, cur_data["targets"]), "tabel target"
                     except ValueError as e:
                         st.error(str(e))
-                    else:
-                        msg, warn = save_targets(key, new_t)
-                        add_audit(user, "ubah target", key, "tabel target")
-                        st.session_state[f"tg_flash_{key}"] = ("Target disimpan.", msg, warn)
-                        st.session_state[f"tg_ver_{key}"] = tg_ver + 1
-                        st.rerun()
                 if c2.button("Terapkan target 100% ke semua", key=f"tg_all_{key}"):
-                    # semua baris diisi 100: Corporate, Semua departemen, dan tiap departemen
-                    all100 = {"corp": {k: 100.0 for k in ks}, "default": {k: 100.0 for k in ks},
-                              "dept": {d: {k: 100.0 for k in ks} for d in depts}}
-                    msg, warn = save_targets(key, all100)
-                    add_audit(user, "ubah target", key, "100% untuk semua")
-                    st.session_state[f"tg_flash_{key}"] = ("Target 100% diterapkan ke semua departemen dan indikator.", msg, warn)
-                    st.session_state[f"tg_ver_{key}"] = tg_ver + 1
+                    new_t, how = _strip(cur_data["targets"], ks), "100% untuk semua"
+                    new_t["corp"].update({k: 100.0 for k in ks})
+                    new_t["default"].update({k: 100.0 for k in ks})
+                if new_t is not None:
+                    msg, warn = save_targets(key, new_t)
+                    add_audit(user, "ubah target", key, how)
+                    text = ("Target 100% diterapkan ke semua departemen dan indikator. " if how.startswith("100")
+                            else "Target disimpan. ") + msg
+                    st.session_state["tg_flash"] = ("warning" if warn else "success", text)
+                    st.session_state[ver_key] = ver + 1  # editor baru agar tabel langsung menampilkan data tersimpan
                     st.rerun()
 
             rows = [

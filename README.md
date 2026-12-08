@@ -132,3 +132,17 @@ Kalau Excel OM tidak terbaca, aplikasi menampilkan **"Isi file yang diunggah"**:
 sheet mana yang dikenali sebagai indikator apa, dan alasan sheet yang gagal (misalnya tidak ada sel berjudul
 `Corporate`, atau tidak ada kolom `Month`/`ShortMonthWeek`). Nama sheet tidak harus memuat kata `input`;
 yang penting memuat kata kepatuhan/akurasi dan monthly/weekly.
+
+## Skor Corporate dihitung dari data departemen
+Kolom **Corporate** di Excel hanya dipakai sebagai penanda letak kolom. Angkanya **tidak dipakai**. Semua ringkasan
+(skor Corporate per periode, rata-rata keseluruhan, tren, ringkasan eksekutif) dihitung dashboard dari data departemen:
+skor Corporate per periode = rata-rata departemen yang punya data pada periode itu, dengan bobot sama.
+Untuk kepatuhan, ONTIME = 100 dan LATE = 0, jadi hasilnya persentase departemen yang tepat waktu.
+Departemen yang kosong pada suatu periode tidak ikut dihitung (bukan dianggap terlambat).
+Data lama yang sudah tersimpan ikut dihitung ulang otomatis saat dimuat, tanpa perlu unggah ulang.
+
+## Corporate di Detail Departemen
+Halaman **Detail Departemen** punya pilihan **Corporate** (paling kiri, terpilih saat halaman dibuka). Isinya skor Corporate
+per periode (rata-rata departemen), kartu empat indikator, capaian vs target Corporate, dan grafik tren. Baris Corporate
+di tabel tiap indikator juga bisa diklik untuk membuka halaman ini. Catatan untuk Corporate bisa ditulis di sheet
+Catatan dengan mengisi kolom Departemen `Corporate`.
